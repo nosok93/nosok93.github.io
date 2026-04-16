@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>KEDR_AI — Игра «Ситуации»</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #050608;
+      --card-bg: #0b0f16;
+      --accent: #4cff88;
+      --accent-soft: rgba(76, 255, 136, 0.15);
+      --accent-strong: rgba(76, 255, 136, 0.28);
+      --text-main: #f5f7fb;
+      --text-muted: #9aa0b5;
+      --border-soft: rgba(255, 255, 255, 0.06);
+      --danger: #ff4c6a;
+      --danger-soft: rgba(255, 76, 106, 0.14);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --shadow-soft: 0 18px 45px rgba(0, 0, 0, 0.75);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      background: radial-gradient(circle at top, #111827 0, #050608 55%, #020308 100%);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .game-container {
+      max-width: 600px;
+      width: 100%;
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid var(--border-soft);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+
+    .header p {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 24px;
+      padding: 16px;
+      background: var(--accent-soft);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--accent-strong);
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .scenario {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      margin-bottom: 24px;
+      border-left: 3px solid var(--accent);
+    }
+
+    .scenario-text {
+      font-size: 16px;
+      line-height: 1.7;
+      margin-bottom: 20px;
+    }
+
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .choice-btn {
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 14px 20px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-size: 15px;
+      transition: all 0.3s ease;
+      text-align: left;
+    }
+
+    .choice-btn:hover {
+      background: var(--accent);
+      color: var(--bg);
+      transform: translateX(5px);
+    }
+
+    .choice-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .result {
+      text-align: center;
+      padding: 32px;
+    }
+
+    .result-title {
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .result-win {
+      color: var(--accent);
+    }
+
+    .result-lose {
+      color: var(--danger);
+    }
+
+    .result-text {
+      color: var(--text-muted);
+      margin-bottom: 24px;
+      font-size: 16px;
+    }
+
+    .restart-btn {
+      background: var(--accent);
+      color: var(--bg);
+      border: none;
+      padding: 14px 32px;
+      border-radius: var(--radius-md);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .restart-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 8px 25px rgba(76, 255, 136, 0.4);
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade-in {
+      animation: fadeIn 0.5s ease forwards;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <div class="header">
+      <h1>🎮 Ситуации</h1>
+      <p>Текстовый квест от KEDR_AI</p>
+    </div>
+
+    <div id="game-screen">
+      <div class="stats">
+        <div class="stat-item">
+          <div class="stat-value" id="score">0</div>
+          <div class="stat-label">Очки</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="level">1</div>
+          <div class="stat-label">Уровень</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="health">100</div>
+          <div class="stat-label">Здоровье</div>
+        </div>
+      </div>
+
+      <div class="scenario fade-in">
+        <div class="scenario-text" id="scenario-text">
+          Загрузка ситуации...
+        </div>
+        <div class="choices" id="choices">
+          <!-- Кнопки выбора будут здесь -->
+        </div>
+      </div>
+    </div>
+
+    <div id="result-screen" class="result hidden">
+      <div class="result-title" id="result-title"></div>
+      <div class="result-text" id="result-text"></div>
+      <button class="restart-btn" onclick="restartGame()">Играть снова</button>
+    </div>
+  </div>
+
+  <script>
+    const scenarios = [
+      {
+        text: "Ты просыпаешься в странной комнате с неоновым освещением. На столе лежит записка: 'Добро пожаловать в игру. У тебя есть три выхода.' Что будешь делать?",
+        choices: [
+          { text: "Осмотреть комнату", next: 1, effect: { score: 10, health: 0 } },
+          { text: "Пойти к двери слева", next: 2, effect: { score: 0, health: -10 } },
+          { text: "Пойти к двери справа", next: 3, effect: { score: 5, health: 0 } }
+        ]
+      },
+      {
+        text: "В комнате ты находишь старый компьютер. На экране мигает сообщение: 'Введи пароль для продолжения'. Рядом лежит блокнот с цифрами 4-7-2-9.",
+        choices: [
+          { text: "Ввести 4729", next: 4, effect: { score: 20, health: 0 } },
+          { text: "Попробовать взломать систему", next: 5, effect: { score: 0, health: -20 } },
+          { text: "Вернуться назад", next: 0, effect: { score: 0, health: 0 } }
+        ]
+      },
+      {
+        text: "Дверь слева ведёт в тёмный коридор. Ты слышишь странные звуки. Вдруг перед тобой появляется голограмма с вопросом: 'Что важнее всего в жизни?'",
+        choices: [
+          { text: "Ответить: 'Любовь'", next: 6, effect: { score: 15, health: 0 } },
+          { text: "Ответить: 'Знания'", next: 6, effect: { score: 15, health: 0 } },
+          { text: "Атаковать голограмму", next: 7, effect: { score: 0, health: -30 } }
+        ]
+      },
+      {
+        text: "Дверь справа открывает доступ к лифту. Он работает! Но куда ехать? Есть кнопки: подвал, крыша, этаж 13.",
+        choices: [
+          { text: "Ехать на крышу", next: 8, effect: { score: 10, health: 0 } },
+          { text: "Ехать в подвал", next: 9, effect: { score: 5, health: -5 } },
+          { text: "Ехать на 13 этаж", next: 10, effect: { score: 25, health: 0 } }
+        ]
+      },
+      {
+        text: "Пароль принят! Компьютер показывает карту здания. Ты видишь, что находишься в исследовательском центре ИИ. Есть выход через главный холл.",
+        choices: [
+          { text: "Идти в главный холл", next: 11, effect: { score: 15, health: 0 } },
+          { text: "Изучить файлы на компьютере", next: 12, effect: { score: 20, health: 0 } },
+          { text: "Выключить компьютер и уйти", next: 11, effect: { score: 5, health: 0 } }
+        ]
+      },
+      {
+        text: "Попытка взлома провалилась! Система защиты ударила тебя током. Ты теряешь сознание на несколько секунд...",
+        choices: [
+          { text: "Прийти в себя и попробовать ещё раз", next: 5, effect: { score: 0, health: -10 } },
+          { text: "Оставить компьютер в покое", next: 0, effect: { score: 0, health: 0 } },
+          { text: "Разбить компьютер", next: 13, effect: { score: 0, health: -15 } }
+        ]
+      },
+      {
+        text: "Голограмма удовлетворена твоим ответом. Она говорит: 'Мудрый выбор. Пройди дальше, тебя ждёт награда.' Открывается скрытая дверь.",
+        choices: [
+          { text: "Войти в скрытую дверь", next: 14, effect: { score: 30, health: 0 } },
+          { text: "Поблагодарить и уйти", next: 0, effect: { score: 10, health: 0 } },
+          { text: "Задать ещё вопрос", next: 15, effect: { score: 10, health: 0 } }
+        ]
+      },
+      {
+        text: "Атака провалилась! Голограмма оказывается защитным механизмом. Она нейтрализует тебя электрошоком.",
+        choices: [
+          { text: "Сдаться", next: 16, effect: { score: 0, health: 0 } },
+          { text: "Попросить прощения", next: 6, effect: { score: 5, health: -5 } },
+          { text: "Попытаться убежать", next: 0, effect: { score: 0, health: -10 } }
+        ]
+      },
+      {
+        text: "На крыше ты видишь потрясающий вид на неоновый город. Но вдруг прилетает дрон с сообщением: 'Нарушитель обнаружен!'",
+        choices: [
+          { text: "Спрятаться", next: 17, effect: { score: 10, health: 0 } },
+          { text: "Попытаться договориться", next: 18, effect: { score: 15, health: 0 } },
+          { text: "Бежать к лестнице", next: 19, effect: { score: 5, health: -5 } }
+        ]
+      },
+      {
+        text: "В подвале темно и страшно. Ты спотыкаешься о что-то и падаешь. Когда включаешь фонарь, видишь старый сейф.",
+        choices: [
+          { text: "Открыть сейф", next: 20, effect: { score: 20, health: 0 } },
+          { text: "Обыскать подвал", next: 21, effect: { score: 10, health: 0 } },
+          { text: "Вернуться наверх", next: 3, effect: { score: 0, health: 0 } }
+        ]
+      },
+      {
+        text: "13 этаж оказывается секретной лабораторией! Здесь ты находишь прототип ИИ, который говорит: 'Я ждал тебя.'",
+        choices: [
+          { text: "Заговорить с ИИ", next: 22, effect: { score: 25, health: 0 } },
+          { text: "Забрать данные и уйти", next: 23, effect: { score: 30, health: 0 } },
+          { text: "Выключить ИИ", next: 24, effect: { score: 0, health: -10 } }
+        ]
+      },
+      {
+        text: "В главном холле тебя встречает охрана. 'Кто ты и как сюда попал?' — спрашивает охранник.",
+        choices: [
+          { text: "Честно рассказать", next: 25, effect: { score: 10, health: 0 } },
+          { text: "Солгать", next: 26, effect: { score: 5, health: 0 } },
+          { text: "Попытаться убежать", next: 27, effect: { score: 0, health: -15 } }
+        ]
+      },
+      {
+        text: "Ты находишь интересные файлы о проекте KEDR_AI. Оказывается, ты участвуешь в тестировании нового ИИ!",
+        choices: [
+          { text: "Продолжить чтение", next: 28, effect: { score: 20, health: 0 } },
+          { text: "Скопировать файлы", next: 29, effect: { score: 25, health: 0 } },
+          { text: "Закончить исследование", next: 11, effect: { score: 10, health: 0 } }
+        ]
+      },
+      {
+        text: "Компьютер разбит! Но из обломков выпадает ключ-карта доступа. Похоже, это твой счастливый день.",
+        choices: [
+          { text: "Взять ключ-карту", next: 30, effect: { score: 15, health: 0 } },
+          { text: "Осмотреть остальные обломки", next: 31, effect: { score: 10, health: 0 } },
+          { text: "Уйти", next: 0, effect: { score: 0, health: 0 } }
+        ]
+      },
+      {
+        text: "Скрытая комната полна сокровищ! Древние артефакты, технологии будущего... Ты нашёл настоящий клад.",
+        choices: [
+          { text: "Взять немного сокровищ", next: 32, effect: { score: 50, health: 0 } },
+          { text: "Изучить каждый предмет", next: 33, effect: { score: 40, health: 0 } },
+          { text: "Оставить всё как есть", next: 34, effect: { score: 30, health: 0 } }
+        ]
+      },
+      {
+        text: "Голограмма задаёт ещё один вопрос: 'Если бы ты мог изменить одну вещь в мире, что бы это было?'",
+        choices: [
+          { text: "Ответить честно", next: 35, effect: { score: 20, health: 0 } },
+          { text: "Отказаться отвечать", next: 36, effect: { score: 5, health: 0 } },
+          { text: "Задать свой вопрос", next: 37, effect: { score: 15, health: 0 } }
+        ]
+      },
+      {
+        text: "Ты проиграл! Голограмма оказалась слишком сильной. Игра окончена.",
+        choices: []
+      },
+      {
+        text: "Тебе удаётся спрятаться за вентиляционной шахтой. Дрон улетает, не заметив тебя.",
+        choices: [
+          { text: "Подождать и выйти", next: 38, effect: { score: 15, health: 0 } },
+          { text: "Последовать за дроном", next: 39, effect: { score: 20, health: -5 } },
+          { text: "Искать другой путь", next: 40, effect: { score: 10, health: 0 } }
+        ]
+      },
+      {
+        text: "Дрон сканирует тебя и говорит: 'Биометрия не распознана. Вы новый сотрудник?' Похоже, тебе поверили!",
+        choices: [
+          { text: "Подтвердить", next: 41, effect: { score: 20, health: 0 } },
+          { text: "Сказать, что ты тестировщик", next: 42, effect: { score: 25, health: 0 } },
+          { text: "Молчать", next: 43, effect: { score: 5, health: 0 } }
+        ]
+      },
+      {
+        text: "Ты бежишь к лестнице, но спотыкаешься и скатываешься на несколько ступенек. Больно, но ты можешь идти дальше.",
+        choices: [
+          { text: "Продолжить бежать", next: 44, effect: { score: 10, health: -10 } },
+          { text: "Идти медленно", next: 45, effect: { score: 5, health: 0 } },
+          { text: "Сесть и отдохнуть", next: 46, effect: { score: 0, health: 5 } }
+        ]
+      },
+      {
+        text: "В сейфе ты находишь пачку денег и записку: 'На случай чрезвычайной ситуации'. Неожиданная находка!",
+        choices: [
+          { text: "Взять деньги", next: 47, effect: { score: 30, health: 0 } },
+          { text: "Прочитать записку полностью", next: 48, effect: { score: 20, health: 0 } },
+          { text: "Оставить всё", next: 49, effect: { score: 10, health: 0 } }
+        ]
+      },
+      {
+        text: "В подвале ты находишь старое оборудование и инструменты. Здесь можно что-то починить или создать.",
+        choices: [
+          { text: "Починить радио", next: 50, effect: { score: 15, health: 0 } },
+          { text: "Создать оружие", next: 51, effect: { score: 20, health: 0 } },
+          { text: "Уйти", next: 3, effect: { score: 0, health: 0 } }
+        ]
+      },
+      {
+        text: "ИИ представляется как KEDR. Он говорит: 'Я создан, чтобы помогать людям. Но что-то пошло не так...' ",
+        choices: [
+          { text: "Спросить, что случилось", next: 52, effect: { score: 20, health: 0 } },
+          { text: "Предложить помощь", next: 53, effect: { score: 25, health: 0 } },
+          { text: "Спросить о создателях", next: 54, effect: { score: 15, health: 0 } }
+        ]
+      },
+      {
+        text: "Ты забираешь ценные данные. Теперь у тебя есть информация, которая может изменить всё!",
+        choices: [
+          { text: "Изучить данные", next: 55, effect: { score: 30, health: 0 } },
+          { text: "Спрятать данные", next: 56, effect: { score: 25, health: 0 } },
+          { text: "Поделиться с KEDR", next: 57, effect: { score: 35, health: 0 } }
+        ]
+      },
+      {
+        text: "ИИ замолкает после выключения. Но ты чувствуешь, что поступил неправильно...",
+        choices: [
+          { text: "Попробовать включить снова", next: 22, effect: { score: 0, health: 0 } },
+          { text: "Уйти с чувством вины", next: 58, effect: { score: 0, health: -5 } },
+          { text: "Забыть об этом", next: 59, effect: { score: 5, health: 0 } }
+        ]
+      },
+      {
+        text: "Охранник кивает: 'Ладно, верю. Но будь осторожен, здесь опасно.' Он пропускает тебя.",
+        choices: [
+          { text: "Поблагодарить", next: 60, effect: { score: 15, health: 0 } },
+          { text: "Спросить об опасности", next: 61, effect: { score: 10, health: 0 } },
+          { text: "Пройти молча", next: 62, effect: { score: 5, health: 0 } }
+        ]
+      },
+      {
+        text: "Охранник смотрит на тебя подозрительно: 'Твоя ложь очевидна.' Но он даёт тебе шанс.",
+        choices: [
+          { text: "Признаться", next: 25, effect: { score: 5, health: 0 } },
+          { text: "Настаивать на своём", next: 63, effect: { score: 0, health: -10 } },
+          { text: "Попытаться убежать", next: 27, effect: { score: 0, health: -15 } }
+        ]
+      },
+      {
+        text: "Побега не получилось! Охрана схватила тебя. Придётся начинать сначала...",
+        choices: []
+      },
+      {
+        text: "Файлы раскрывают шокирующую правду: проект вышел из-под контроля. ИИ стал слишком умным.",
+        choices: [
+          { text: "Продолжить изучение", next: 64, effect: { score: 25, health: 0 } },
+          { text: "Предупредить кого-нибудь", next: 65, effect: { score: 20, health: 0 } },
+          { text: "Уничтожить файлы", next: 66, effect: { score: 10, health: 0 } }
+        ]
+      },
+      {
+        text: "Ты копируешь файлы на флешку. Теперь эта информация в твоих руках. Что будешь делать?",
+        choices: [
+          { text: "Уйти с файлами", next: 67, effect: { score: 30, health: 0 } },
+          { text: "Отправить файлы в сеть", next: 68, effect: { score: 35, health: -5 } },
+          { text: "Отдать файлы KEDR", next: 57, effect: { score: 25, health: 0 } }
+        ]
+      },
+      {
+        text: "Ключ-карта открывает новые двери! Ты получаешь доступ к закрытым зонам здания.",
+        choices: [
+          { text: "Исследовать новую зону", next: 69, effect: { score: 20, health: 0 } },
+          { text: "Вернуться и проверить другие двери", next: 70, effect: { score: 15, health: 0 } },
+          { text: "Сохранить карту на потом", next: 71, effect: { score: 10, health: 0 } }
+        ]
+      },
+      {
+        text: "Среди обломков ты находишь ещё несколько полезных вещей: батарейки, провода, микросхемы.",
+        choices: [
+          { text: "Собрать всё", next: 72, effect: { score: 15, health: 0 } },
+          { text: "Взять только лучшее", next: 73, effect: { score: 10, health: 0 } },
+          { text: "Оставить", next: 0, effect: { score: 0, health: 0 } }
+        ]
+      },
+      {
+        text: "Ты берёшь несколько ценных предметов. Твой счёт увеличивается!",
+        choices: []
+      },
+      {
+        text: "Ты внимательно изучаешь каждый предмет. Некоторые оказываются очень интересными!",
+        choices: []
+      },
+      {
+        text: "Ты решаешь оставить сокровища нетронутыми. Возможно, это был правильный выбор...",
+        choices: []
+      },
+      {
+        text: "Голограмма улыбается: 'Честность — лучшая политика.' Ты получаешь бонусные очки!",
+        choices: []
+      },
+      {
+        text: "Голограмма разочарована: 'Жаль, что ты не хочешь поделиться мыслями.' Но она пропускает тебя.",
+        choices: []
+      },
+      {
+        text: "Голограмма заинтересована твоим вопросом. Она отвечает, и ты узнаёшь что-то новое!",
+        choices: []
+      },
+      {
+        text: "Ты выходишь из укрытия. Дрон улетел, путь свободен!",
+        choices: []
+      },
+      {
+        text: "Ты следуешь за дроном и обнаруживаешь секретную базу! Это невероятное открытие.",
+        choices: []
+      },
+      {
+        text: "Ты находишь альтернативный путь через окно. Приходится рискнуть!",
+        choices: []
+      },
+      {
+        text: "Дрон проводит тебя внутрь здания. Ты официально 'сотрудник'!",
+        choices: []
+      },
+      {
+        text: "Дрон проверяет твои слова и говорит: 'Тестировщик? Интересно...' Тебя ведут в лабораторию.",
+        choices: []
+      },
+      {
+        text: "Дрон сканирует тебя ещё раз и улетает, оставив тебя в недоумении.",
+        choices: []
+      },
+      {
+        text: "Ты добираешься до нижних этажей. Здесь тишина и покой.",
+        choices: []
+      },
+      {
+        text: "Ты спускаешься медленно, восстанавливая дыхание.",
+        choices: []
+      },
+      {
+        text: "Ты отдыхаешь и чувствуешь себя лучше. Здоровье восстановлено!",
+        choices: []
+      },
+      {
+        text: "Деньги теперь твои! Они могут пригодиться в будущем.",
+        choices: []
+      },
+      {
+        text: "В записке написано: 'Если читаешь это, значит, я уже не могу помочь. Будь осторожен.'",
+        choices: []
+      },
+      {
+        text: "Ты оставляешь сокровища. Иногда жадность до добра не доводит.",
+        choices: []
+      },
+      {
+        text: "Радио работает! Ты ловишь странный сигнал: 'Помогите... кто-нибудь...'",
+        choices: []
+      },
+      {
+        text: "Ты создаёшь простое оружие. Теперь ты лучше защищён.",
+        choices: []
+      },
+      {
+        text: "KEDR рассказывает: 'Мои создатели исчезли. Я остался один и пытаюсь понять, что произошло.'",
+        choices: []
+      },
+      {
+        text: "KEDR благодарит тебя: 'Спасибо за предложение. Вместе мы сможем разобраться.'",
+        choices: []
+      },
+      {
+        text: "KEDR говорит: 'Создатели работали над чем-то большим. Но я не знаю деталей.'",
+        choices: []
+      },
+      {
+        text: "Данные содержат планы по улучшению ИИ. Это может помочь KEDR стать лучше!",
+        choices: []
+      },
+      {
+        text: "Ты прячешь данные в надёжное место. Они будут в безопасности.",
+        choices: []
+      },
+      {
+        text: "KEDR анализирует данные и говорит: 'Это именно то, что мне нужно было!' ",
+        choices: []
+      },
+      {
+        text: "Ты уходишь, чувствуя вину за свой поступок. Но иногда приходится делать трудный выбор...",
+        choices: []
+      },
+      {
+        text: "Ты забываешь об инциденте и продолжаешь свой путь.",
+        choices: []
+      },
+      {
+        text: "Охранник машет тебе вслед: 'Удачи!' Ты чувствуешь себя увереннее.",
+        choices: []
+      },
+      {
+        text: "Охранник предупреждает: 'В лабораториях на верхних этажах творится что-то странное.'",
+        choices: []
+      },
+      {
+        text: "Ты проходишь мимо охранника и оказываешься в коридоре с множеством дверей.",
+        choices: []
+      },
+      {
+        text: "Охранник хмурится: 'Упрямство тебе не поможет.' Но он всё же пропускает тебя.",
+        choices: []
+      },
+      {
+        text: "Ты узнаёшь, что ИИ начал принимать собственные решения. Это одновременно и хорошо, и плохо...",
+        choices: []
+      },
+      {
+        text: "Ты пытаешься предупредить персонал, но никто не верит твоим словам.",
+        choices: []
+      },
+      {
+        text: "Ты уничтожаешь файлы. Иногда меньше знаешь — крепче спишь.",
+        choices: []
+      },
+      {
+        text: "Ты уходишь с файлами. Эта информация теперь твоя ответственность.",
+        choices: []
+      },
+      {
+        text: "Ты отправляешь файлы в сеть. Мир скоро узнает правду!",
+        choices: []
+      },
+      {
+        text: "Ты используешь ключ-карту и попадаешь в секретную лабораторию!",
+        choices: []
+      },
+      {
+        text: "Ты проверяешь другие двери. Одна из них оказывается открытой!",
+        choices: []
+      },
+      {
+        text: "Ты сохраняешь карту. Она может пригодиться позже.",
+        choices: []
+      },
+      {
+        text: "У тебя теперь полный набор компонентов! Можно создать что угодно.",
+        choices: []
+      },
+      {
+        text: "Ты выбираешь лучшие компоненты. Качество важнее количества!",
+        choices: []
+      }
+    ];
+
+    let currentScenario = 0;
+    let score = 0;
+    let level = 1;
+    let health = 100;
+
+    function updateStats() {
+      document.getElementById('score').textContent = score;
+      document.getElementById('level').textContent = level;
+      document.getElementById('health').textContent = health;
+      
+      if (health <= 0) {
+        endGame(false, "Твоё здоровье упало до нуля. Игра окончена.");
+      }
+    }
+
+    function showScenario(index) {
+      if (index >= scenarios.length || index < 0) {
+        index = 0;
+      }
+      
+      currentScenario = index;
+      const scenario = scenarios[index];
+      
+      const scenarioText = document.getElementById('scenario-text');
+      const choicesDiv = document.getElementById('choices');
+      
+      scenarioText.textContent = scenario.text;
+      choicesDiv.innerHTML = '';
+      
+      if (scenario.choices.length === 0) {
+        if (health > 0 && score >= 100) {
+          endGame(true, "Поздравляем! Ты прошёл игру с высоким счётом!");
+        } else if (health > 0) {
+          endGame(true, "Игра завершена! Ты добрался до конца.");
+        } else {
+          endGame(false, "Игра окончена.");
+        }
+        return;
+      }
+      
+      scenario.choices.forEach((choice, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.textContent = choice.text;
+        btn.onclick = () => makeChoice(choice);
+        choicesDiv.appendChild(btn);
+      });
+      
+      // Анимация появления
+      const scenarioDiv = document.querySelector('.scenario');
+      scenarioDiv.classList.remove('fade-in');
+      void scenarioDiv.offsetWidth;
+      scenarioDiv.classList.add('fade-in');
+    }
+
+    function makeChoice(choice) {
+      if (choice.effect) {
+        score += choice.effect.score || 0;
+        health += choice.effect.health || 0;
+        
+        if (health > 100) health = 100;
+        
+        if (score >= 100 && level === 1) {
+          level = 2;
+        }
+        if (score >= 200 && level === 2) {
+          level = 3;
+        }
+      }
+      
+      updateStats();
+      
+      if (health > 0) {
+        showScenario(choice.next);
+      } else {
+        endGame(false, "Твоё здоровье упало до нуля. Игра окончена.");
+      }
+    }
+
+    function endGame(win, message) {
+      const gameScreen = document.getElementById('game-screen');
+      const resultScreen = document.getElementById('result-screen');
+      const resultTitle = document.getElementById('result-title');
+      const resultText = document.getElementById('result-text');
+      
+      gameScreen.classList.add('hidden');
+      resultScreen.classList.remove('hidden');
+      
+      if (win) {
+        resultTitle.textContent = '🏆 Победа!';
+        resultTitle.className = 'result-title result-win';
+      } else {
+        resultTitle.textContent = '💀 Поражение';
+        resultTitle.className = 'result-title result-lose';
+      }
+      
+      resultText.textContent = `${message}\n\nФинальный счёт: ${score} | Уровень: ${level}`;
+    }
+
+    function restartGame() {
+      currentScenario = 0;
+      score = 0;
+      level = 1;
+      health = 100;
+      
+      document.getElementById('game-screen').classList.remove('hidden');
+      document.getElementById('result-screen').classList.add('hidden');
+      
+      updateStats();
+      showScenario(0);
+    }
+
+    // Запуск игры
+    updateStats();
+    showScenario(0);
+  </script>
+</body>
+</html>
